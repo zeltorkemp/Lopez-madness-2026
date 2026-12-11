@@ -4,7 +4,11 @@ import { WEEKS, SESSION, DRILLS } from '../data/program.js'
 const COLORS = ['#1E2738', '#2A3449', '#3A4560', '#B3261E', '#FF3B30', '#101727']
 
 export default function Plan() {
-  const [sel, setSel] = useState(1)
+  const [sel, setSel] = useState(() => {
+    const n = Number(sessionStorage.getItem('sws_plan_week'))
+    return WEEKS.some(w => w.n === n) ? n : 1
+  })
+  React.useEffect(() => { sessionStorage.removeItem('sws_plan_week') }, [])
   const [homeOnly, setHomeOnly] = useState(false)
   const week = WEEKS.find(w => w.n === sel)
   const allDrills = Object.entries(DRILLS).filter(([, d]) => !homeOnly || d.home)

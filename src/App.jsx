@@ -73,11 +73,8 @@ export default function App() {
       )}
       <header className="topbar">
         <button className="brand" onClick={() => go('home')} aria-label="Speed Work Sundays home">
-          <svg viewBox="0 0 48 40" width="44" height="38" aria-hidden="true">
-            <path fill="currentColor" d="M18 2h24L26 16h17L10 39l10-17H4z"/>
-            <path fill="currentColor" d="M1 9h10l-3 4H0zM8 2h8l-3 4H6z"/>
-          </svg>
-          <span>Speed Work <em>Sundays</em></span>
+          <img src="/sws.svg" width="78" height="34" alt="" />
+          <span>Speed Work<br /><em>Sundays</em></span>
         </button>
         <nav className="desktop-nav" aria-label="Main">
           {[...TABS.slice(0,4), {id:'plan', label:'10-Week Plan'}].map(t =>

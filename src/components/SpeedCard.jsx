@@ -3,14 +3,27 @@ import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'rec
 import { TESTS, TEST_WEEKS } from '../data/program.js'
 import { improvement, overallImprovement, fmt, dashMph, lastValue, pct } from '../lib/stats.js'
 import { badgesFor, BADGES } from '../lib/fun.js'
+import { Passport, downloadRecords, Records } from './Season.jsx'
+import { getMe } from '../lib/me.js'
 import RaceTrack from './RaceTrack.jsx'
 
 export default function SpeedCard({ athlete, athletes = [], onClose }) {
   useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape') onClose() }
+    const previous = document.activeElement
+    const sheet = document.querySelector('.sheet')
+    sheet.querySelector('.sheet-back').focus({preventScroll:true})
+    const onKey = e => {
+      if (e.key === 'Escape') onClose()
+      if (e.key === 'Tab') {
+        const buttons = sheet.querySelectorAll('button:not(:disabled),a[href],[tabindex="0"]')
+        const first = buttons[0], last = buttons[buttons.length-1]
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+        if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+      }
+    }
     window.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = ''; previous?.focus({preventScroll:true}) }
   }, [onClose])
 
   const overall = overallImprovement(athlete)
@@ -32,14 +45,15 @@ export default function SpeedCard({ athlete, athletes = [], onClose }) {
           <span className="sheet-title">Speed Card</span>
           <button className="close" onClick={onClose} aria-label="Close Speed Card">×</button>
         </div>
-        <div className="sheet-head">
-          <div>
-            <h2 style={{ fontSize: 34 }}>{athlete.name}</h2>
-            <p className="small" style={{ margin: '2px 0 0' }}>{[athlete.age && `Age ${athlete.age}`, athlete.sport].filter(Boolean).join(" · ")}</p>
-            {athlete.sample && <p className="sample-note" style={{ margin: '10px 0 0' }}>Sample athlete for preview</p>}
-          </div>
-        </div>
-
+        <Passport athlete={athlete} count={earned.length} />
+        {!athlete.empty && <div className="bests">
+          <small>Personal records</small>
+          <Records athlete={athlete} />
+          {(athlete.sample || getMe()?.id === athlete.id) && <>
+            <button className="btn btn-ghost btn-block" onClick={()=>downloadRecords(athlete,earned.length)}>Download achievement card ↓</button>
+            <p className="small">Only best results and badge count appear on the image.</p>
+          </>}
+        </div>}
         {!athlete.empty && (
         <div className="gain-summary">
           <div className="big-gain">{pct(overall)}</div>

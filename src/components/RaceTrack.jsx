@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 
+import { Figure, gait } from './Runner.jsx'
+
 // Replays real times at real speed. lanes: [{ id, label, sub, time, ghost }]
-export default function RaceTrack({ lanes, yards = 40, title, note, buttonLabel = 'Run it' }) {
+export default function RaceTrack({ autoPlay=false, lanes, yards = 40, title, note, buttonLabel = 'Run it' }) {
   const [t, setT] = useState(null)
   const [phase, setPhase] = useState('idle') // idle | set | run | done
   const raf = useRef(0)
@@ -31,8 +33,12 @@ export default function RaceTrack({ lanes, yards = 40, title, note, buttonLabel 
     }, 900))
   }
 
+  useEffect(() => {
+    if (autoPlay) go()
+  }, [autoPlay])
+  const duel = lanes.length === 2 && lanes.some(l=>l.ghost)
   return (
-    <div className="race">
+    <div className={duel ? 'race duel' : 'race'}>
       <div className="race-head">
         <div>
           {title && <b>{title}</b>}
@@ -51,7 +57,11 @@ export default function RaceTrack({ lanes, yards = 40, title, note, buttonLabel 
             <div key={l.id} className={`lane ${l.ghost ? 'ghost' : ''} ${l.pair && l.ghost ? 'pair-start' : ''} ${finished && place === 1 && !l.ghost ? 'won' : ''}`}>
               <span className="lane-name"><b>{l.label}</b>{l.sub && <small>{l.sub}</small>}</span>
               <span className="lane-track">
-                <i className="runner" style={{ left: `calc(${p * 100}% - ${p * 16}px)` }} />
+                {duel ? <svg className="sprinter" viewBox="0 0 90 90" aria-hidden="true"
+                  style={{left:`calc(${p*100}% - ${p*38}px)`}}>
+                  <Figure x={42} y={45} w={8} p={gait(1 + p*20*Math.PI)} ghost={l.ghost} color={l.ghost ? '#edf6ff' : '#ff6357'} />
+                </svg> :
+                <i className="runner" style={{ left: `calc(${p * 100}% - ${p * 16}px)` }} />}
                 {finished && <em className="lane-time mono">{tag}{l.time.toFixed(2)}s</em>}
               </span>
             </div>
