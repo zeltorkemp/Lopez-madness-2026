@@ -3,6 +3,7 @@ import { PROGRAM } from '../config.js'
 import { overallImprovement, lastValue, pct } from '../lib/stats.js'
 import { squadStats, BADGES, AGE_GROUPS, badgesFor, badgeProgress } from '../lib/fun.js'
 import { activeDays, streak, dayKey } from '../lib/me.js'
+import { DEMO_ATHLETES } from '../data/demo.js'
 import RaceTrack from './RaceTrack.jsx'
 
 const DAY = 86400000
@@ -33,44 +34,48 @@ function SquadGoal({ athletes }) {
   )
 }
 
+function Icon({ d }) {
+  return <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+}
+
 /* ---------- visitors: the pitch, kept short ---------- */
 function VisitorHome({ go, athletes, openAthlete, count }) {
   const days = useDaysToStart()
-  const inCount = count?.confirmed
   const spotsLeft = count == null ? null : Math.max(PROGRAM.cap - count.confirmed, 0)
   const full = spotsLeft === 0
   const realRanked = useMemo(() => athletes.filter(a => !a.sample && !a.empty).sort((a, b) => overallImprovement(b) - overallImprovement(a)).slice(0, 3), [athletes])
-  const demo = useMemo(() => [...athletes].filter(a => a.sample).sort((a, b) => overallImprovement(b) - overallImprovement(a))[0], [athletes])
+  const demo = useMemo(() => [...athletes].filter(a => a.sample).sort((a, b) => overallImprovement(b) - overallImprovement(a))[0] || { ...DEMO_ATHLETES[0], sample: true }, [athletes])
   const demoGhost = demo?.results?.forty?.[0], demoNow = demo ? lastValue(demo.results.forty || []) : null
 
   return (
     <>
       <section className="hero">
         <picture>
-          <source media="(max-width: 700px)" srcSet="/hero-sm.jpg" />
-          <img src="/hero.jpg" alt="Youth athlete sprinting" />
+          <source media="(max-width: 600px)" srcSet="/hero-sm.jpg" />
+          <img src="/hero.jpg" alt="Youth athlete sprinting" fetchpriority="high" />
         </picture>
-        <div className="hero-shade" aria-hidden="true" />
         <div className="hero-copy">
-          <p className="eyebrow">Free · {PROGRAM.weeks} Sundays · Ages {PROGRAM.ages}</p>
-          <h1>Speed<br />Work<br />Sundays</h1>
-          {/* The button lives inside the photo so it is on the first screen of any phone. */}
-          <a className="btn btn-red btn-block hero-cta" href="#join">{full ? 'Join the waitlist' : `Reserve a spot${spotsLeft ? ` · ${spotsLeft} left` : ''}`}</a>
+          <p className="kicker">Free youth speed clinic</p>
+          <h1>Speed Work<br /><em>Sundays</em></h1>
+          <p className="pitch">{PROGRAM.weeks} Sundays. A quicker first step. See how your times change on your own Speed Card.</p>
+          <div className="actions">
+            <a className="btn btn-red hero-cta" href="#join">{full ? 'Join the waitlist' : 'Reserve a spot'} <span aria-hidden="true">→</span></a>
+            <a className="plan-link" href="#plan">View the {PROGRAM.weeks}-week plan</a>
+          </div>
+          <div className="availability" role="status">
+            {count && <div className="capacity-meter" aria-hidden="true">{Array.from({length: PROGRAM.cap}, (_,i) => <i key={i} className={i < count.confirmed ? 'taken' : ''} />)}</div>}
+            {full ? 'Clinic full · Waitlist open' : spotsLeft == null ? `${PROGRAM.cap} athletes per group` : `${spotsLeft} of ${PROGRAM.cap} spots left`}
+          </div>
         </div>
       </section>
-
-      <section className="intro">
-        <p className="lede">Get timed on day one. Get timed again in Week 10. See the difference on your own Speed Card.</p>
-        <p className="where">Sundays, {PROGRAM.startLabel.replace(/^Starting/, 'starting')} · {PROGRAM.sessionLength} · <a href={PROGRAM.locationMapUrl} target="_blank" rel="noreferrer">{PROGRAM.location}</a></p>
+      <section className="details" aria-label="Clinic details">
+        <div><Icon d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"/><span>{days > 0 ? `Starts in ${days} days` : 'Season'}<b>{PROGRAM.startDate ? new Date(PROGRAM.startDate+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : PROGRAM.startLabel.replace(/^Starting /,'')}</b></span></div>
+        <div><Icon d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2"/><span>Sundays<b>{PROGRAM.sessionLength}</b></span></div>
+        <div><Icon d="M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4a4 4 0 0 1 0 7M18 15q4 1 4 6"/><span>All sports<b>Ages {PROGRAM.ages}</b></span></div>
+        <a href={PROGRAM.locationMapUrl} target="_blank" rel="noreferrer"><Icon d="M12 22S4 14 4 9a8 8 0 0 1 16 0c0 5-8 13-8 13M15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/><span>Raleigh, NC<b>{PROGRAM.location} ↗</b></span></a>
       </section>
 
-      <section className="scoreboard" aria-label="Key details">
-        <div><b>{inCount ?? '–'}</b><span>Athletes in</span></div>
-        <div><b>{full ? 'FULL' : spotsLeft ?? '–'}</b><span>{full ? 'Waitlist open' : 'Spots left'}</span></div>
-        {days != null ? <div><b>{days}</b><span>Days to go</span></div> : <div><b>$0</b><span>Cost</span></div>}
-      </section>
-
-      <section className="section">
+      <section className="section process">
         <h2>How it works</h2>
         <ol className="steps">
           <li><span className="num">01</span><div><b>Get timed</b><p>Week 1: 40-yard dash with a 20-yard split, 5-10-5 shuttle and broad jump.</p></div></li>

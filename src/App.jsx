@@ -9,7 +9,7 @@ import Plan from './components/Plan.jsx'
 import School from './components/School.jsx'
 import Join from './components/Join.jsx'
 import Coach from './components/Coach.jsx'
-import SpeedCard from './components/SpeedCard.jsx'
+const SpeedCard = React.lazy(() => import('./components/SpeedCard.jsx'))
 
 const TABS = [
   { id: 'home', label: 'Home', icon: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
@@ -19,7 +19,7 @@ const TABS = [
   { id: 'join', label: 'Join', icon: 'M12 5v14M5 12h14' },
 ]
 
-const readHash = () => { const h = window.location.hash.replace('#', '') || 'home'; return h.startsWith('me/') ? 'home' : h }
+const readHash = () => { const h = window.location.hash.replace('#', '') || 'home'; return ['home','board','tools','lab','learn','plan','join','coach'].includes(h) ? h : 'home' }
 const readToken = () => { const m = window.location.hash.match(/^#me\/([a-z0-9]{12,40})$/i); return m ? m[1] : null }
 
 export default function App() {
@@ -65,6 +65,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
+  const current = tab === 'lab' ? 'tools' : tab
   return (
     <div className="app">
       {!LIVE && (
@@ -72,9 +73,17 @@ export default function App() {
       )}
       <header className="topbar">
         <button className="brand" onClick={() => go('home')} aria-label="Speed Work Sundays home">
-          <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#E53935"/><path d="M36 12l-7 23h10l-4 17 16-25H41l6-15z" fill="#fff"/></svg>
+          <svg viewBox="0 0 48 40" width="44" height="38" aria-hidden="true">
+            <path fill="currentColor" d="M18 2h24L26 16h17L10 39l10-17H4z"/>
+            <path fill="currentColor" d="M1 9h10l-3 4H0zM8 2h8l-3 4H6z"/>
+          </svg>
           <span>Speed Work <em>Sundays</em></span>
         </button>
+        <nav className="desktop-nav" aria-label="Main">
+          {[...TABS.slice(0,4), {id:'plan', label:'10-Week Plan'}].map(t =>
+            <a key={t.id} href={`#${t.id}`} aria-current={current === t.id ? 'page' : undefined}>{t.label}</a>
+          )}
+        </nav>
         {me
           ? <button className="top-cta" onClick={() => { const a = athletes.find(x => x.id === me.id); if (a) openAthlete(a) }}>My Card</button>
           : tab !== 'join' && <a className="top-cta top-cta-red" href="#join">{/* one inline wrapper: as direct flex children the words would lose the space between them */}<span>{full ? 'Waitlist' : <>Reserve<span className="wide"> a spot</span></>}</span></a>}
@@ -105,14 +114,14 @@ export default function App() {
 
       <nav className="tabbar" aria-label="Sections">
         {TABS.map(t => (
-          <a key={t.id} href={`#${t.id}`} className={tab === t.id || (t.id === 'learn' && tab === 'plan') ? 'active' : ''} aria-current={tab === t.id ? 'page' : undefined}>
+          <a key={t.id} href={`#${t.id}`} className={current === t.id || (t.id === 'learn' && tab === 'plan') ? 'active' : ''} aria-current={current === t.id || (t.id === 'learn' && tab === 'plan') ? 'page' : undefined}>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
             <span>{t.label}</span>
           </a>
         ))}
       </nav>
 
-      {open && <SpeedCard athlete={open} athletes={athletes} onClose={closeCard} />}
+      {open && <React.Suspense fallback={<div className="loading-card" role="status">Opening Speed Card…</div>}><SpeedCard athlete={open} athletes={athletes} onClose={closeCard} /></React.Suspense>}
     </div>
   )
 }

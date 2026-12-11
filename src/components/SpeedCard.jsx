@@ -41,9 +41,9 @@ export default function SpeedCard({ athlete, athletes = [], onClose }) {
         </div>
 
         {!athlete.empty && (
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 16, margin: '18px 0' }}>
+        <div className="gain-summary">
           <div className="big-gain">{pct(overall)}</div>
-          <p style={{ margin: '0 0 8px', color: 'var(--soft)', lineHeight: 1.4 }}>faster and stronger overall{forty ? <><br />40-yard average speed: <b className="mono">{dashMph(forty, 40)} mph</b></> : dash ? <><br />20-yard average speed: <b className="mono">{dashMph(dash)} mph</b></> : null}</p>
+          <p style={{ margin: '0 0 8px', color: 'var(--soft)', lineHeight: 1.4 }}>overall change{forty ? <><br />40-yard average speed: <b className="mono">{dashMph(forty, 40)} mph</b></> : dash ? <><br />20-yard average speed: <b className="mono">{dashMph(dash)} mph</b></> : null}</p>
         </div>
         )}
 
@@ -100,7 +100,7 @@ export default function SpeedCard({ athlete, athletes = [], onClose }) {
                   <h3>{t.name}</h3>
                   <span className="mono" style={{ color: '#4ADE80', fontWeight: 700 }}>{pct(gain)}</span>
                 </div>
-                <p className="small" style={{ margin: '2px 0 0' }}>{t.skill}{t.lowerIsBetter ? ' · lower is better' : ' · farther is better'}</p>
+                <p className="small" style={{ margin: '2px 0 0' }}>{t.skill}{t.lowerIsBetter ? ' · up = faster' : ' · up = farther'}</p>
                 <div style={{ height: 90, marginTop: 6 }} aria-hidden="true">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={data} margin={{ top: 10, right: 22, left: 22, bottom: 0 }}>

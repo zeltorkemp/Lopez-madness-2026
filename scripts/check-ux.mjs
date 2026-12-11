@@ -21,7 +21,7 @@ const outDir = fileURLToPath(new URL('../.check-dist', import.meta.url))
 const WIDTHS = [360, 375, 390]
 const ROUTES = ['home', 'join', 'board', 'tools', 'learn', 'plan', 'coach']
 const FIRST_SCREENS = [[360, 640], [375, 660], [375, 812], [390, 664]]
-const FONTS = [{ family: 'Archivo Black', weight: 400 }, { family: 'Chakra Petch', weight: 700 }, { family: 'Inter', weight: 400 }]
+const FONTS = [{ family: 'Anton', weight: 400 }, { family: 'Archivo Black', weight: 400 }, { family: 'Chakra Petch', weight: 700 }, { family: 'Inter', weight: 400 }]
 
 const failures = []
 const fail = msg => { failures.push(msg); console.error(`  FAIL ${msg}`) }
