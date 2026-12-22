@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import { LIVE, PROGRAM } from './config.js'
-import { getAthletes, rsvpCount } from './lib/store.js'
+import { getAthletes, rsvpCount, getUpdates } from './lib/store.js'
 import { getMe, claimCard } from './lib/me.js'
 import Home from './components/Home.jsx'
+import { FamilyHome, SundayStrip, claimFamily, currentUpdate, getFamilyToken } from './components/ParentLine.jsx'
 import Tools from './components/Tools.jsx'
 import Board from './components/Board.jsx'
 import Plan from './components/Plan.jsx'
@@ -28,6 +29,16 @@ export default function App() {
   const [open, setOpen] = useState(null)
   const [me, setMe] = useState(getMe)
   const [linkMsg, setLinkMsg] = useState(null)
+  const [family, setFamily] = useState(getFamilyToken)
+  const [kidView, setKidView] = useState(false)
+  const [updates, setUpdates] = useState([])
+  const loadUpdates = useCallback(() => { getUpdates().then(u => setUpdates(u || [])).catch(() => setUpdates([])) }, [])
+  useEffect(() => {
+    loadUpdates()
+    const back = () => { if (!document.hidden) loadUpdates() } // reopening the tab on Sunday morning shows the latest
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [loadUpdates])
   // Sign-up counts for the header button and Home. Refreshed on every tab change so a new sign-up shows up.
   const [count, setCount] = useState(null)
   useEffect(() => { rsvpCount().then(setCount).catch(() => setCount(null)) }, [tab])
@@ -38,6 +49,13 @@ export default function App() {
   // A family's private link (#me/<token>) ties this phone to their athlete's Speed Card.
   useEffect(() => {
     const check = () => {
+      const fam = window.location.hash.match(/^#family\/([a-z0-9]{12,40})$/i)?.[1]
+      if (fam) {
+        window.history.replaceState(null, '', '#home')
+        claimFamily(fam).then(() => { setFamily(fam); setKidView(false); setTab('home') })
+          .catch(() => setLinkMsg({ ok: false, text: 'That family link did not work. Ask Coach Gabe for a new one.' }))
+        return
+      }
       const token = readToken()
       if (!token) return
       window.history.replaceState(null, '', '#home')
@@ -65,6 +83,8 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
+  const atHome = family && tab === 'home' && !kidView
+  const note = currentUpdate(updates)
   const current = tab === 'lab' ? 'tools' : ['parents', 'athletes'].includes(tab) ? 'home' : tab
   return (
     <div className="app">
@@ -83,6 +103,7 @@ export default function App() {
         </nav>
         {me
           ? <button className="top-cta" onClick={() => { const a = athletes.find(x => x.id === me.id); if (a) openAthlete(a) }}>My Card</button>
+          : family ? (!atHome && <button className="top-cta" onClick={() => { setKidView(false); go('home') }}>My family</button>)
           : tab !== 'join' && <a className="top-cta top-cta-red" href="#join">{/* one inline wrapper: as direct flex children the words would lose the space between them */}<span>{full ? 'Waitlist' : <>Reserve<span className="wide"> a spot</span></>}</span></a>}
       </header>
 
@@ -95,13 +116,15 @@ export default function App() {
           </div>
         </div>
       )}
+      {current === 'home' && !atHome && <SundayStrip u={note} />}
       <main className="main">
-        {current === 'home' && <Home go={go} side={tab} athletes={athletes} openAthlete={openAthlete} me={me} count={count} />}
+        {atHome && <FamilyHome token={family} updates={updates} athletes={athletes} openAthlete={openAthlete} onAthleteView={() => { setKidView(true); window.scrollTo(0, 0) }} />}
+        {current === 'home' && !atHome && <Home go={go} side={tab} athletes={athletes} openAthlete={openAthlete} me={me} count={count} />}
         {tab === 'board' && <Board athletes={athletes} openAthlete={openAthlete} />}
         {(tab === 'lab' || tab === 'tools') && <Tools />}
         {(tab === 'learn' || tab === 'plan') && <Learn view={tab === 'plan' ? 'plan' : 'school'} go={go} />}
         {tab === 'join' && <Join />}
-        {tab === 'coach' && <Coach athletes={athletes} onSaved={refresh} />}
+        {tab === 'coach' && <Coach athletes={athletes} onSaved={refresh} updates={updates} onPosted={loadUpdates} />}
         <footer className="footer">
           <p>{PROGRAM.name} · Free youth speed clinic · {PROGRAM.location}</p>
           <p>{PROGRAM.coach}{PROGRAM.contact && <> · <a href={`mailto:${PROGRAM.contact}`}>{PROGRAM.contact}</a></>}</p>

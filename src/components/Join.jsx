@@ -191,7 +191,7 @@ export default function Join() {
             ['How long is each session?', `${PROGRAM.sessionLength[0].toUpperCase()}${PROGRAM.sessionLength.slice(1)}, every Sunday for ${PROGRAM.weeks} weeks.`],
             ['Does my kid need to be fast already?', 'No. The scoreboard is improvement, so every athlete can win Most Improved.'],
             ['Is it really free?', 'Yes. Donations are optional and only buy equipment.'],
-            ['What if it rains?', 'We post updates here by Saturday night.'],
+            ['What if it rains?', 'Coach Gabe posts the call at the top of the site and emails every signed-up family.'],
             ['Can parents stay?', 'Please do. We may ask you to help with timing.'],
             ['Other questions?', `Email ${PROGRAM.contact} and Coach Gabe will get back to you.`],
           ].map(([q, a]) => <div className="drill" key={q}><b>{q}</b><p>{a}</p></div>)}

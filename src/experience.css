@@ -114,3 +114,24 @@
   .hero h1 { font-size:min(15vw,72px) }
   .join-top { gap:16px } .join-top .bib { width:122px }
 }
+
+/* parent line */
+.sunday-strip { background:var(--infield); color:#fff; border-bottom:1px solid #ffffff30 }
+.sunday-strip.moved { background:#ffd34d; color:#201500 } .sunday-strip.off { background:var(--red-deep) } .sunday-strip.recap { background:#1a3563 }
+.sunday-strip button { width:100%; min-height:44px; padding:0 var(--edge); display:flex; align-items:center; gap:10px; background:none; border:0; text-align:left; font-size:15px; cursor:pointer }
+.sunday-strip span { flex:1 } .sunday-strip i { font-style:normal; font-size:22px; line-height:1 }
+.sunday-strip p { margin:0; padding:2px var(--edge) 14px; line-height:1.5; font-size:15px; white-space:pre-line; max-width:80ch }
+.notice { margin:18px 0; padding:22px; border-radius:10px; background:var(--infield); color:#fff }
+.notice.moved { background:#ffd34d; color:#201500 } .notice.off { background:var(--red-deep) } .notice.recap { background:#1a3563 }
+.section .notice h2 { font-size:34px } .section .notice h2::before { display:none }
+.notice p { margin:10px 0 0; line-height:1.5; font-size:16px; white-space:pre-line } .notice .notice-when { margin-top:2px; font-weight:700; font-size:18px }
+.notice a { display:inline-flex; align-items:center; min-height:44px; margin-top:6px; font-weight:650 }
+.kids { display:grid; gap:10px } .kid { padding:16px; border:1px solid var(--line); border-radius:10px; background:var(--panel) }
+.kid-top { display:flex; justify-content:space-between; align-items:center; gap:12px } .kid-top b { font-size:18px } .kid-top .linkish { min-height:44px; font-size:15px; color:var(--soft) }
+.kid .switch { display:grid; margin-top:8px }
+.field textarea { min-height:110px; padding:12px 14px; border-radius:10px; border:1px solid #2A3449; background:var(--bg); color:var(--text); font:16px/1.5 Inter,sans-serif; resize:vertical }
+.field textarea:focus { outline:2px solid var(--red); outline-offset:1px }
+.askcoach .chips { margin-bottom:16px } .ask-now { margin:18px 0 6px; line-height:1.5 } .ask-now a { font-weight:700; white-space:nowrap }
+.past details { border-bottom:1px solid var(--line); padding:14px 0 } .past summary { cursor:pointer; min-height:28px } .past p { color:var(--soft); line-height:1.5; white-space:pre-line; margin:10px 0 0 }
+.switch.four { display:grid; grid-auto-flow:row; grid-template-columns:repeat(2,1fr) }
+@media(max-width:680px) { .app:has(.sunday-strip) .hero { padding-top:clamp(84px,24vw,170px) } }

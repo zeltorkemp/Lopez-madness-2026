@@ -21,7 +21,7 @@ import { chromium } from 'playwright-core'
 const root = fileURLToPath(new URL('..', import.meta.url))
 const outDir = fileURLToPath(new URL('../.check-dist', import.meta.url))
 const WIDTHS = [360, 375, 390]
-const ROUTES = ['home', 'parents', 'athletes', 'join', 'board', 'tools', 'learn', 'plan', 'coach']
+const ROUTES = ['home', 'parents', 'athletes', 'join', 'board', 'tools', 'learn', 'plan', 'coach', 'family/demofamily0001']
 const FIRST_SCREENS = [[360, 640], [375, 660], [375, 812], [390, 664]]
 const FONTS = [{ family: 'Anton', weight: 400 }, { family: 'Archivo Black', weight: 400 }, { family: 'Chakra Petch', weight: 700 }, { family: 'Inter', weight: 400 }]
 
@@ -228,6 +228,27 @@ try {
     await tap(page.locator('.flip .switch button').nth(1)); await page.waitForTimeout(900)
     const ours = await gapBelow()
     expect(raw.bottom < 4 && ours.top < 4, 'the slowest sample athlete sits in the last row, then the first')
+    await context.close()
+  }
+
+  console.log('8. Parent line: a coach post reaches the family page, and an answer reaches the coach')
+  {
+    const { context, page } = await open(375, 812, 'coach')
+    const goTo = async h => { await page.evaluate(x => { location.hash = x }, h); await page.waitForTimeout(400) }
+    await tap(page.locator('.coachline .switch button').nth(2))
+    await page.fill('#cl-body', 'Lightning in the area. Stay home.')
+    await tap(page.locator('.coachline .btn-red'))
+    expect((await page.locator('.coachline .btn-red').innerText()).startsWith('Yes'), 'posting asks for a second tap before it emails everyone')
+    await tap(page.locator('.coachline .btn-red')); await page.waitForTimeout(300)
+    await goTo('home')
+    expect((await page.locator('.sunday-strip.off').innerText()).includes('Called off'), 'a called-off Sunday shows at the top of the site')
+    await goTo('coach')
+    await page.fill('#cl-time', '3:00 PM'); await tap(page.locator('.coachline .btn-red')); await tap(page.locator('.coachline .btn-red')); await page.waitForTimeout(300)
+    await goTo('family/demofamily0001')
+    expect((await page.locator('.notice.on').innerText()).includes('3:00 PM'), 'the family page shows the newest post')
+    await tap(page.locator('.kid').first().getByRole('button', { name: "Can't make it" })); await page.waitForTimeout(200)
+    await goTo('coach'); await tap(page.locator('.coachline .linkish')); await page.waitForTimeout(200)
+    expect((await page.locator('.coachline').innerText()).match(/Out:.*Jaylen R\./) !== null, 'the coach sees who is out')
     await context.close()
   }
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { LIVE } from '../config.js'
+import { CoachLine } from './ParentLine.jsx'
 import { TESTS, TEST_WEEKS } from '../data/program.js'
 import { logTime, resetDemo, timePrefCounts, emailList, buildRoster, getRoster, updateAthlete } from '../lib/store.js'
 
@@ -169,7 +170,7 @@ function TestDay({ pin, onSaved, onClose, testId, weekIndex }) {
   )
 }
 
-export default function Coach({ athletes: all, onSaved }) {
+export default function Coach({ athletes: all, onSaved, updates, onPosted }) {
   const athletes = LIVE ? all.filter(a => !a.sample) : all
   const [pin, setPin] = useState('')
   const [prefs, setPrefs] = useState(null)
@@ -221,6 +222,8 @@ export default function Coach({ athletes: all, onSaved }) {
           </div>
         )}
       </section>
+
+      <CoachLine key={updates[0]?.id ?? 'none'} pin={pin} updates={updates} onPosted={onPosted} />
 
       <section className="section">
         <h2>Test Day<small>Pick the test, then go down the roster one athlete at a time.</small></h2>

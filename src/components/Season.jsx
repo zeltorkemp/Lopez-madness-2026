@@ -100,7 +100,7 @@ export function Parents() {
       ['When and where do we meet?', <>Sundays at <a href={PROGRAM.locationMapUrl} target="_blank" rel="noreferrer">{PROGRAM.location}</a> in Raleigh. {PROGRAM.startDate ? 'First session on '+PROGRAM.startDate+'.' : PROGRAM.startLabel+'.'} Tell us your preferred time at signup. Watch your email for the confirmed schedule.</>],
       ['What happens in an hour?', SESSION.map(s=><div key={s.name}>{s.min} min · {s.name}</div>)],
       ['What should we bring?', 'Water and sneakers or turf cleats. Parents are welcome to stay and help with timing. Training is free. Equipment donations are optional.'],
-      ['What if it rains?', 'Check the site by Saturday night for weather updates. Email Coach Gabe if you’re unsure before heading out.'],
+      ['What if it rains?', 'Coach Gabe posts the call at the top of this site and emails every signed-up family.'],
       ['Who can see results?', 'The public Speed Board and Speed Cards can show a display name, age, sport, results and badges. Keep your family link private. It connects practice on your device to your athlete’s card. The downloadable graphic leaves out names, ages and contact details.']
     ].map(([q,a])=><details key={q}><summary>{q}</summary><div>{a}</div></details>)}</div>
   </section>

@@ -21,7 +21,8 @@ async function rest(path, options = {}) {
     headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=representation', ...(options.headers || {}) },
   })
   if (!res.ok) throw new Error(`Request failed (${res.status})`)
-  return res.status === 204 ? null : res.json()
+  const body = await res.text() // functions that return nothing send an empty body
+  return body ? JSON.parse(body) : null
 }
 
 const DEMO_BASELINE = 17 // close to the real count, so previews look like the live site
@@ -111,6 +112,7 @@ export async function logTime({ athleteId, testId, weekIndex, value, pin }) {
 export function resetDemo() {
   local.set('sws_logged', {})
   local.set('sws_rsvps', [])
+  try { localStorage.removeItem('sws_updates'); localStorage.removeItem('sws_attendance') } catch { /* ignore */ }
 }
 
 /* ---------- roster and private Speed Card links ---------- */
@@ -140,3 +142,42 @@ export async function logPractice(token, kind, value) {
   if (LIVE) return rpc('sws_log_practice', { p_token: token, p_kind: kind, p_value: value })
 }
 
+
+/* ---------- parent line: coach updates, family links, coming/out, questions ----------
+   Live mode needs supabase/parent-line.sql. Until that is applied the reads fail quietly
+   and nothing about the parent line shows on the site. */
+export const DEMO_FAMILY = 'demofamily0001'
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export const nextSunday = () => { const d = new Date(); d.setDate(d.getDate() + ((7 - d.getDay()) % 7)); return ymd(d) }
+export const today = () => ymd(new Date())
+const demoUpdates = () => local.get('sws_updates', [{ id: 1, kind: 'on', session_date: nextSunday(), session_time: '2:00 PM', week: 1, body: 'Baseline day. Get there 10 minutes early so we can start the warm-up together.', created_at: new Date().toISOString() }])
+
+export async function getUpdates() {
+  if (LIVE) return rpc('sws_latest_updates', {})
+  return demoUpdates()
+}
+export async function postUpdate(pin, u, email) {
+  if (LIVE) return rpc('sws_post_update', { p_pin: pin, p_kind: u.kind, p_date: u.session_date, p_time: u.session_time, p_week: u.week, p_body: u.body, p_email: email })
+  const list = demoUpdates()
+  local.set('sws_updates', [{ ...u, id: list[0].id + 1, created_at: new Date().toISOString() }, ...list].slice(0, 5))
+  return email ? 12 : 0
+}
+export async function getFamily(token) {
+  if (LIVE) return rpc('sws_family', { p_token: token })
+  if (token !== DEMO_FAMILY) throw new Error('unknown family link')
+  const att = local.get('sws_attendance', {})
+  return { parent: 'Pat', phone: '919-555-0100', athletes: DEMO_ATHLETES.slice(0, 2).map(a => ({ id: a.id, name: a.name, answers: Object.fromEntries(Object.entries(att).filter(([, m]) => m[a.id] != null).map(([d, m]) => [d, m[a.id]])) })) }
+}
+export async function answer(token, id, date, coming) {
+  if (LIVE) return rpc('sws_answer', { p_token: token, p_athlete: id, p_date: date, p_coming: coming })
+  const att = local.get('sws_attendance', {})
+  local.set('sws_attendance', { ...att, [date]: { ...att[date], [id]: coming } })
+}
+export async function ask(token, topic, body) {
+  if (LIVE) return rpc('sws_ask', { p_token: token, p_topic: topic, p_body: body })
+}
+export async function headcount(pin, date) {
+  if (LIVE) return rpc('sws_headcount', { p_pin: pin, p_date: date })
+  const m = local.get('sws_attendance', {})[date] || {}
+  return DEMO_ATHLETES.map((a, i) => ({ name: a.name, coming: m[a.id] ?? (i < 2 ? null : i === 5 ? false : i === 6 ? null : true) }))
+}
