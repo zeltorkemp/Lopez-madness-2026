@@ -1,8 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState } from 'react'
 import { PROGRAM } from '../config.js'
 import { TESTS, WEEKS, SESSION, TEST_WEEKS } from '../data/program.js'
 import { fmt, pct, improvement } from '../lib/stats.js'
-import RaceTrack from './RaceTrack.jsx'
 
 function record(a,t) {
   const values = (a.results[t.id] || []).filter(Number.isFinite)
@@ -16,8 +15,8 @@ export function Records({ athlete }) {
   </div>)}</div>
 }
 
-export function Passport({ athlete, count }) {
-  const [event,setEvent] = useState(TESTS[0])
+export function Passport({ athlete, count, testId }) {
+  const [event,setEvent] = useState(TESTS.find(t=>t.id===testId) || TESTS[0])
   const values = athlete.results[event.id] || []
   const compared = values[0] != null && values.slice(1).some(Number.isFinite)
   const gain = improvement(event.id,values)
@@ -77,60 +76,6 @@ export async function downloadRecords(athlete, count) {
   a.click()
 }
 
-function Reaction() {
-  const [state,setState] = useState('idle')
-  const [score,setScore] = useState(null)
-  const [best,setBest] = useState(null)
-  const timer = useRef()
-  const start = useRef()
-  useEffect(()=>()=>clearTimeout(timer.current),[])
-  function tap() {
-    if(state==='wait') {
-      clearTimeout(timer.current)
-      setState('early')
-    } else if(state==='go') {
-      const ms = Math.round(performance.now()-start.current)
-      setBest(prev=>prev==null ? ms : Math.min(ms,prev))
-      setScore(ms)
-      setState('done')
-    } else {
-      setState('wait')
-      timer.current = setTimeout(()=>{
-        start.current = performance.now()
-        setState('go')
-      },1450+Math.random()*2700)
-    }
-  }
-  const labels={idle:'Start reaction test',wait:'Wait for green…',go:'GO! Tap now',early:'Too soon! Try again',done:score+' ms · Try again'}
-  return <div className="reflex">
-    <div><h3>Quick off the line?</h3><p>Start the test, then tap as soon as you see GO!</p></div>
-    <button className={'tap-pad '+state} onClick={tap} aria-live="polite">{labels[state]}</button>
-    <small>{best==null ? 'Practice round · No signup needed' : 'Best this visit · '+best+' ms'}</small>
-  </div>
-}
-
-export function Showcase({ demo, openAthlete, play }) {
-  const [mode,setMode] = useState('race')
-  const autoplay = useRef(play)
-  const times=demo.results.forty
-  return <section className="section showcase" id="try" tabIndex={-1}>
-    <div>
-      <p className="kicker">Try it now</p>
-      <h2>Race your Week 1 self.</h2>
-      <p className="sub">What does {(times[0]-times[2]).toFixed(2)} seconds look like over 40 yards? Watch {demo.name.split(' ')[0]} race the clock on two testing days.</p>
-      <div className="toggle">
-        <button aria-pressed={mode==='race'} onClick={()=>setMode('race')}>Ghost race</button>
-        <button aria-pressed={mode==='react'} onClick={()=>{autoplay.current=false; setMode('react')}}>Reaction test</button>
-      </div>
-      {mode==='race' ? <RaceTrack autoPlay={autoplay.current} title="40-yard dash" note="Sample results" lanes={[{id:'g',label:'Week 1',time:times[0],ghost:true,pair:'s'},{id:'n',label:'Week 10',time:times[2],pair:'s'}]} buttonLabel="Race the ghost" /> : <Reaction />}
-    </div>
-    <div>
-      <Passport athlete={demo} />
-      <button className="btn btn-ghost btn-block" onClick={()=>openAthlete(demo)}>Open the full Speed Card →</button>
-    </div>
-  </section>
-}
-
 export function Journey() {
   const [week,pick]=useState(WEEKS[0])
   return <section className="section journey">
@@ -148,8 +93,8 @@ export function Journey() {
 
 export function Parents() {
   return <section className="section parents">
-    <div><p className="kicker">For families</p><h2>Before Sunday</h2>
-    <a href={'mailto:'+PROGRAM.contact}>Email Coach Gabe ↗</a></div>
+    <div><h2>Before Sunday</h2>
+    <a href={'mailto:'+PROGRAM.contact}>Email Coach Gabe</a></div>
     <div>{[
       ['Can beginners join?', 'Yes. Athletes ages '+PROGRAM.ages+' from any sport can train here. Everyone starts with their own baseline. The Most Improved ranking compares each athlete with their first results.'],
       ['When and where do we meet?', <>Sundays at <a href={PROGRAM.locationMapUrl} target="_blank" rel="noreferrer">{PROGRAM.location}</a> in Raleigh. {PROGRAM.startDate ? 'First session on '+PROGRAM.startDate+'.' : PROGRAM.startLabel+'.'} Tell us your preferred time at signup. Watch your email for the confirmed schedule.</>],
@@ -172,7 +117,7 @@ export function NextSession({ athlete }) {
     <small>{week ? date ? date.toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'}) : PROGRAM.startLabel+' · Date to come' : 'Season complete'}</small>
     <h3>{week ? 'Week '+week.n+' / '+week.title : 'Your final results'}</h3>
     {week && <p>{week.blurb}</p>}
-    <small>Personal records</small>
-    <Records athlete={athlete}/>
+    {!athlete.empty && <><small>Personal records</small>
+    <Records athlete={athlete}/></>}
   </div>
 }

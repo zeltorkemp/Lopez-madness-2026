@@ -24,7 +24,7 @@ async function rest(path, options = {}) {
   return res.status === 204 ? null : res.json()
 }
 
-const DEMO_BASELINE = 3 // reserved spots (Kai, Kannon, one more); live mode seeds these in the database
+const DEMO_BASELINE = 17 // close to the real count, so previews look like the live site
 
 // Returns the saved row, including status: 'confirmed' or 'waitlist'.
 // Live mode: the database decides the status (sws_signup in supabase/schema.sql).

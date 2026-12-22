@@ -29,7 +29,7 @@ const forMe = player => { const me = getMe(); return me && player === me.name ? 
 const DKEY = 'sws_days_v1'
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 export const activeDays = () => { try { return JSON.parse(localStorage.getItem(DKEY)) || [] } catch { return [] } }
-function markActive() {
+export function markActive() {
   const days = activeDays(), today = dayKey()
   if (!days.includes(today)) { try { localStorage.setItem(DKEY, JSON.stringify([...days, today].slice(-120))) } catch { /* ignore */ } }
 }

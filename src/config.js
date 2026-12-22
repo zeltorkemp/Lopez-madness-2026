@@ -38,8 +38,10 @@ export const FUND = {
   ],
 }
 
-// Demo mode: on until Supabase env vars are set in Vercel.
-export const LIVE = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY)
+// Only the real site talks to the real database. Previews and local builds run in demo mode,
+// so anyone can try the sign-up form there without taking a spot or emailing a parent.
+const REAL_SITE = /(^|\.)speedworksundays\.com$|^lopez-madness-2026\.vercel\.app$/
+export const LIVE = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY && REAL_SITE.test(window.location.hostname))
 
 // Goal calculator bands (fraction improvement from Week 1 to Week 10).
 // Conservative starting values. Recalibrate after Week 5 with real athlete results.

@@ -19,7 +19,7 @@ const TABS = [
   { id: 'join', label: 'Join', icon: 'M12 5v14M5 12h14' },
 ]
 
-const readHash = () => { const h = window.location.hash.replace('#', '') || 'home'; return ['home','board','tools','lab','learn','plan','join','coach'].includes(h) ? h : 'home' }
+const readHash = () => { const h = window.location.hash.replace('#', '') || 'home'; return ['home','parents','athletes','board','tools','lab','learn','plan','join','coach'].includes(h) ? h : 'home' }
 const readToken = () => { const m = window.location.hash.match(/^#me\/([a-z0-9]{12,40})$/i); return m ? m[1] : null }
 
 export default function App() {
@@ -65,7 +65,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
-  const current = tab === 'lab' ? 'tools' : tab
+  const current = tab === 'lab' ? 'tools' : ['parents', 'athletes'].includes(tab) ? 'home' : tab
   return (
     <div className="app">
       {!LIVE && (
@@ -96,7 +96,7 @@ export default function App() {
         </div>
       )}
       <main className="main">
-        {tab === 'home' && <Home go={go} athletes={athletes} openAthlete={openAthlete} me={me} count={count} />}
+        {current === 'home' && <Home go={go} side={tab} athletes={athletes} openAthlete={openAthlete} me={me} count={count} />}
         {tab === 'board' && <Board athletes={athletes} openAthlete={openAthlete} />}
         {(tab === 'lab' || tab === 'tools') && <Tools />}
         {(tab === 'learn' || tab === 'plan') && <Learn view={tab === 'plan' ? 'plan' : 'school'} go={go} />}

@@ -4,5 +4,6 @@ import App from './App.jsx'
 import './styles.css'
 import "./track.css"
 import './season.css'
+import './experience.css'
 
 createRoot(document.getElementById('root')).render(<App />)

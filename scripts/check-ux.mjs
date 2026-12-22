@@ -7,6 +7,8 @@
 //   4. the sign-up confirmation landing off screen, and siblings losing parent info
 //   5. white text on a red button below WCAG AA contrast (4.5:1)
 //
+//   6. the thumb 40 (ghost, false start, warm-up lap) and the parent page's ranking switch
+//
 // It builds in demo mode (no database) and refuses to run against a live build,
 // so it can never create a real sign-up.
 //
@@ -19,7 +21,7 @@ import { chromium } from 'playwright-core'
 const root = fileURLToPath(new URL('..', import.meta.url))
 const outDir = fileURLToPath(new URL('../.check-dist', import.meta.url))
 const WIDTHS = [360, 375, 390]
-const ROUTES = ['home', 'join', 'board', 'tools', 'learn', 'plan', 'coach']
+const ROUTES = ['home', 'parents', 'athletes', 'join', 'board', 'tools', 'learn', 'plan', 'coach']
 const FIRST_SCREENS = [[360, 640], [375, 660], [375, 812], [390, 664]]
 const FONTS = [{ family: 'Anton', weight: 400 }, { family: 'Archivo Black', weight: 400 }, { family: 'Chakra Petch', weight: 700 }, { family: 'Inter', weight: 400 }]
 
@@ -153,12 +155,19 @@ try {
     console.log('4. Confirmation is on screen after signing up (demo mode, saved on this device only)')
     await page.fill('#an', 'Sample Athlete')
     await page.fill('#age', '10')
+    const next = async () => { await tap(page.locator('.step-nav .btn-red')); await page.waitForTimeout(150) }
+    const stepNow = () => page.locator('.stepper [aria-current]').innerText()
+    await next()
+    expect(await stepNow() === 'Your athlete', 'step 1 will not advance while the main sport is missing')
     await page.selectOption('#sp', 'Football')
+    await next()
+    expect(await stepNow() === 'You', 'step 1 advances once it is filled in')
     await page.fill('#pn', 'Pat Parent')
     await page.fill('#pe', 'pat@example.com')
     await page.fill('#pp', '919-555-0100')
     await tap(page.locator('.timepick-grid label').nth(1))
     if (f.ecRequired) await page.fill('#ec', 'Same as above')
+    await next()
     await tap(page.locator('label.check input[required]'))
     await page.fill('#sig', 'Pat Parent')
     await tap(page.locator('form button.btn-red'))
@@ -187,6 +196,39 @@ try {
     }
     const low = all.filter(b => b.ratio < 4.5)
     expect(all.length > 0 && low.length === 0, low.length ? `red buttons below 4.5:1: ${low.map(b => `"${b.text}" on #${b.route} (${b.ratio.toFixed(2)}:1)`).join(', ')}` : `all ${all.length} red buttons are 4.5:1 or better (lowest ${Math.min(...all.map(b => b.ratio)).toFixed(2)}:1)`)
+  }
+
+  console.log('6. The thumb 40 saves a ghost, calls false starts, and lets a faster run win')
+  {
+    const { context, page } = await open(375, 812, 'athletes')
+    const press = i => page.evaluate(n => document.querySelectorAll('.game-pads button')[n]?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })), i)
+    const race = async gap => {
+      await tap(page.locator('.game-start'))
+      await page.waitForSelector('.stadium.run', { timeout: 10000 })
+      for (let i = 0; await page.locator('.stadium.run').count(); i++) { await press(i % 2); await page.waitForTimeout(gap) }
+      await page.waitForSelector('.stadium.done')
+      return Number(await page.locator('.stadium-clock').innerText())
+    }
+    const slow = await race(190), fast = await race(90)
+    expect(fast < slow, `quicker, steady taps win (${slow}s, then ${fast}s)`)
+    expect((await page.locator('.stadium-result').innerText()).includes('faster than your best'), 'the second run is compared with the first')
+    expect((await page.locator('.lap-count').textContent()) === '2 of 6', 'the warm-up lap ticks off both race stations')
+    await tap(page.locator('.game-start'))
+    await page.waitForSelector('.stadium.set')
+    await press(0)
+    expect(await page.locator('.stadium.false').count() === 1, 'tapping on "Set" is a false start')
+    await context.close()
+  }
+
+  console.log('7. Raw speed and Improvement really reorder the board')
+  {
+    const { context, page } = await open(375, 812, 'parents')
+    const gapBelow = () => page.evaluate(() => { const l = document.querySelector('.flip-list').getBoundingClientRect(), s = document.querySelector('.flip-list .star').getBoundingClientRect(); return { top: s.top - l.top, bottom: l.bottom - s.bottom } })
+    const raw = await gapBelow()
+    await tap(page.locator('.flip .switch button').nth(1)); await page.waitForTimeout(900)
+    const ours = await gapBelow()
+    expect(raw.bottom < 4 && ours.top < 4, 'the slowest sample athlete sits in the last row, then the first')
+    await context.close()
   }
 
   expect(dbCalls.length === 0, `no database calls were attempted during the check${dbCalls.length ? ` (${dbCalls.length} blocked)` : ''}`)

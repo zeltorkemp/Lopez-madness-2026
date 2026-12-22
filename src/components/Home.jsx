@@ -1,10 +1,14 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { PROGRAM } from '../config.js'
 import { overallImprovement, pct } from '../lib/stats.js'
 import { squadStats, BADGES, AGE_GROUPS, badgesFor, badgeProgress } from '../lib/fun.js'
-import { activeDays, streak, dayKey } from '../lib/me.js'
+import { activeDays, streak, dayKey, isMine, markActive } from '../lib/me.js'
+import { currentPlayer } from '../lib/lap.js'
 import { DEMO_ATHLETES } from '../data/demo.js'
-import { Journey, NextSession, Parents, Showcase } from './Season.jsx'
+import { Journey, NextSession, Parents } from './Season.jsx'
+import SprintGame from './SprintGame.jsx'
+import Lap from './Lap.jsx'
+import { FlipBoard, SportFit, SundayWalk } from './ForParents.jsx'
 
 const DAY = 86400000
 function useDaysToStart() {
@@ -38,108 +42,109 @@ function Icon({ d }) {
   return <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 }
 
-/* ---------- visitors: the pitch, kept short ---------- */
-function VisitorHome({ go, athletes, openAthlete, count }) {
+/* ---------- visitors: one page for parents, one for athletes ---------- */
+const SIDE = 'sws_side'
+const remembered = () => { try { return localStorage.getItem(SIDE) } catch { return null } }
+const toRace = () => {
+  const el = document.getElementById('race')
+  if (!el) return
+  el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  el.focus({ preventScroll: true })
+}
+
+function ShowParent() {
+  const [note, setNote] = useState('')
+  const share = async () => {
+    const url = `${PROGRAM.siteUrl}/#parents`
+    const text = 'Can I do this? Speed Work Sundays is a free 10-week speed clinic in Raleigh.'
+    try {
+      if (navigator.share) { await navigator.share({ text, url }); return }
+      await navigator.clipboard.writeText(`${text} ${url}`); setNote('Copied. Paste it in a text to your parent.')
+    } catch (e) { if (e?.name !== 'AbortError') setNote(`Send them this link: ${url}`) }
+  }
+  return (
+    <section className="section ask">
+      <h2>Want in? Ask a parent</h2>
+      <p className="sub">A parent or guardian has to sign you up. Send them the page made for them.</p>
+      <button className="btn btn-red" onClick={share}>Send it to my parent</button>
+      <p className="small" role="status">{note}</p>
+    </section>
+  )
+}
+
+function VisitorHome({ go, athletes, openAthlete, count, side }) {
   const days = useDaysToStart()
+  const [stamp, setStamp] = useState(0)
+  const [role, setRole] = useState(() => side === 'athletes' ? 'athlete' : side === 'parents' ? 'parent' : remembered() === 'athlete' ? 'athlete' : 'parent')
+  useEffect(() => { if (side === 'athletes') setRole('athlete'); if (side === 'parents') setRole('parent') }, [side])
+  const pick = r => { setRole(r); try { localStorage.setItem(SIDE, r) } catch { /* ignore */ } }
+  const kid = role === 'athlete'
   const spotsLeft = count == null ? null : Math.max(PROGRAM.cap - count.confirmed, 0)
   const full = spotsLeft === 0
-  const realRanked = useMemo(() => athletes.filter(a => !a.sample && !a.empty).sort((a, b) => overallImprovement(b) - overallImprovement(a)).slice(0, 3), [athletes])
-  const demo = { ...DEMO_ATHLETES[0], sample:true }
-  const [replay,setReplay] = React.useState(0)
-  const showRace = () => {
-    setReplay(n => n+1)
-    const section = document.getElementById('try')
-    requestAnimationFrame(() => document.getElementById("try")?.focus({preventScroll:true}))
-    section.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'})
-  }
+  const demo = { ...DEMO_ATHLETES[0], sample: true }
+  const join = full ? 'Join the waitlist' : 'Reserve a spot'
 
   return (
     <>
-      <section className="hero">
+      <section className={`hero hero-${role}`}>
         <picture><img src="/sprint.webp" width="1536" height="1024" alt="Young sprinter on a track at dusk" fetchpriority="high" /></picture>
         <div className="hero-copy">
-          <p className="kicker">Free youth speed clinic · Raleigh, NC</p>
-          <h1>How fast<br />can you <em>get?</em></h1>
-          <p className="pitch">{PROGRAM.weeks} Sundays. Three testing days. One personal record to chase. Open to ages {PROGRAM.ages}, any sport.</p>
+          <div className="switch hero-switch" role="group" aria-label="Who is looking?">
+            <button aria-pressed={!kid} onClick={() => pick('parent')}>I'm a parent</button>
+            <button aria-pressed={kid} onClick={() => pick('athlete')}>I'm an athlete</button>
+          </div>
+          <h1>{kid ? <>How fast<br />can you get?</> : <>Watch them<br />get faster</>}</h1>
+          <p className="pitch">{kid
+            ? 'Run a 40 right now. Then come race your real one on Sundays.'
+            : `A free Sunday speed clinic in Raleigh for ages ${PROGRAM.ages}, any sport. Timed in Weeks 1, 5 and 10, so you both see what changed.`}</p>
           <div className="actions">
-            <a className="btn btn-red hero-cta" href="#join">{full ? 'Join the waitlist' : 'Reserve a spot'} <span aria-hidden="true">→</span></a>
-            <button className="plan-link" onClick={showRace}><span aria-hidden="true">▶</span> Watch a race</button>
+            {kid
+              ? <><button className="btn btn-red hero-cta" onClick={toRace}>Run the 40</button><a className="plan-link" href="#join">{join}</a></>
+              : <><a className="btn btn-red hero-cta" href="#join">{join}</a><a className="plan-link" href="#plan">See the 10 weeks</a></>}
           </div>
           <div className="availability" role="status">
-            {count && <div className="capacity-meter" aria-hidden="true">{Array.from({length: PROGRAM.cap}, (_,i) => <i key={i} className={i < count.confirmed ? 'taken' : ''} />)}</div>}
-            {full ? 'Clinic full · Waitlist open' : spotsLeft == null ? `${PROGRAM.cap} athletes per group` : `${spotsLeft} of ${PROGRAM.cap} spots left`}
+            {count && <div className="capacity-meter" aria-hidden="true">{Array.from({ length: PROGRAM.cap }, (_, i) => <i key={i} className={i < count.confirmed ? 'taken' : ''} />)}</div>}
+            {full ? 'Clinic full. Waitlist open.' : spotsLeft == null ? `${PROGRAM.cap} athletes per group` : `${spotsLeft} of ${PROGRAM.cap} spots left`}
           </div>
         </div>
-        <button className="split-readout" onClick={showRace} aria-label="See the sample 40-yard race">
-          <small>40 yd / Sample run</small>
-          <strong>{demo.results.forty[2].toFixed(2)}<i>s</i></strong>
-          <span>−{(demo.results.forty[0]-demo.results.forty[2]).toFixed(2)}s since Week 1</span>
-        </button>
       </section>
       <section className="details" aria-label="Clinic details">
-        <div><Icon d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"/><span>{days > 0 ? `Starts in ${days} days` : 'Season'}<b>{PROGRAM.startDate ? new Date(PROGRAM.startDate+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : PROGRAM.startLabel.replace(/^Starting /,'')}</b></span></div>
-        <div><Icon d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2"/><span>Sundays<b>{PROGRAM.sessionLength}</b></span></div>
-        <div><Icon d="M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4a4 4 0 0 1 0 7M18 15q4 1 4 6"/><span>All sports<b>Ages {PROGRAM.ages}</b></span></div>
-        <a href={PROGRAM.locationMapUrl} target="_blank" rel="noreferrer"><Icon d="M12 22S4 14 4 9a8 8 0 0 1 16 0c0 5-8 13-8 13M15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/><span>Raleigh, NC<b>{PROGRAM.location} ↗</b></span></a>
+        <div><Icon d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4" /><span>{days > 0 ? `Starts in ${days} days` : 'Season'}<b>{PROGRAM.startDate ? new Date(PROGRAM.startDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : PROGRAM.startLabel.replace(/^Starting /, '')}</b></span></div>
+        <div><Icon d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2" /><span>Sundays<b>{PROGRAM.sessionLength}</b></span></div>
+        <div><Icon d="M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4a4 4 0 0 1 0 7M18 15q4 1 4 6" /><span>Free<b>Ages {PROGRAM.ages}</b></span></div>
+        <a href={PROGRAM.locationMapUrl} target="_blank" rel="noreferrer"><Icon d="M12 22S4 14 4 9a8 8 0 0 1 16 0c0 5-8 13-8 13M15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0" /><span>Raleigh, NC<b>{PROGRAM.location}</b></span></a>
       </section>
 
-      <Showcase key={replay} play={replay>0} demo={demo} openAthlete={openAthlete} />
-      <Journey />
-      <Parents />
-
-      <section className="section">
-        <h2>Inside the clinic</h2>
-        <p className="sub">Tap any of these to try it now.</p>
-        <div className="features">
-          <button className="feature" onClick={() => demo && openAthlete(demo)}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1" /><path d="M7 15l3-3 3 2 4-5" /></svg>
-            <b>Your Speed Card</b><span>Compare all three testing days.</span><em>See a sample →</em>
-          </button>
-          <button className="feature" onClick={() => go('board')}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 20V10M12 20V4M18 20v-6" /></svg>
-            <b>Speed Board</b><span>Ranked by improvement, not raw speed.</span><em>View board →</em>
-          </button>
-          <button className="feature" onClick={() => go('tools')}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></svg>
-            <b>Speed Tools</b><span>Sprint timer, reaction game, hands-free reps.</span><em>Try it →</em>
-          </button>
-          <button className="feature" onClick={() => go('learn')}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 8l10-5 10 5-10 5zM6 10.5V16c3 2 9 2 12 0v-5.5" /></svg>
-            <b>Speed School</b><span>Lessons, visuals and quizzes. Earn Speed Scholar.</span><em>Start lesson 1 →</em>
-          </button>
-        </div>
-      </section>
-
-      <section className="section">
-        <h2>The Squad</h2>
-        <p className="sub">Every second anyone shaves goes into one team total. Fast or new, everyone pushes the squad forward.</p>
-        <SquadGoal athletes={athletes} />
-        <p className="eyebrow" style={{ margin: '22px 0 10px' }}>Badges to chase</p>
-        <div className="badge-strip">
-          {BADGES.map(b => <div key={b.id} className="badge-pill"><span aria-hidden="true">{b.icon}</span><b>{b.label}</b><small>{b.desc}</small></div>)}
-        </div>
-      </section>
-
-      {realRanked.length > 0 && (
-        <section className="section">
-          <h2>Most Improved</h2>
-          <div className="board">
-            {realRanked.map((a, i) => (
-              <button key={a.id} className="board-row" onClick={() => openAthlete(a)}>
-                <span className={`rank ${i === 0 ? 'gold' : ''}`}>{String(i + 1).padStart(2, '0')}</span>
-                <span className="who"><b>{a.name}</b> <span>· {a.age}</span></span>
-                <span className="gain">{pct(overallImprovement(a))}</span>
-              </button>
-            ))}
-          </div>
-          <button className="btn btn-ghost btn-block" style={{ marginTop: 16 }} onClick={() => go('board')}>Full Speed Board</button>
-        </section>
+      {kid ? (
+        <>
+          <SprintGame onRun={() => setStamp(n => n + 1)} />
+          <Lap go={go} stamp={stamp} goRace={toRace} />
+          <Journey />
+          <section className="section">
+            <h2>The squad</h2>
+            <p className="sub">Every second anyone shaves goes into one team total.</p>
+            <SquadGoal athletes={athletes} />
+            <h3 className="badge-title">Badges to chase</h3>
+            <div className="badge-strip">
+              {BADGES.map(b => <div key={b.id} className="badge-pill"><span aria-hidden="true">{b.icon}</span><b>{b.label}</b><small>{b.desc}</small></div>)}
+            </div>
+          </section>
+          <ShowParent />
+        </>
+      ) : (
+        <>
+          <FlipBoard />
+          <SundayWalk />
+          <SportFit demo={demo} openAthlete={openAthlete} />
+          <Parents />
+          <section className="section closing">
+            <h2>{full ? 'Next in line' : 'Get them a number'}</h2>
+            <p className="sub">Three short steps, about two minutes. You can add a brother or sister without starting over.</p>
+            <a className="btn btn-red btn-block" href="#join">{join}</a>
+            <button className="linkish" onClick={() => { pick('athlete'); window.scrollTo(0, 0) }}>Hand the phone to your athlete</button>
+          </section>
+        </>
       )}
-
-      <section className="section">
-        <a className="btn btn-red btn-block" href="#join">{full ? 'Join the waitlist' : `Reserve a spot${spotsLeft ? ` · ${spotsLeft} left` : ''}`}</a>
-        <p className="small" style={{ textAlign: 'center', marginTop: 10 }}>Details, the waiver, FAQs and the equipment fund are on the sign-up page.</p>
-      </section>
     </>
   )
 }
@@ -153,6 +158,8 @@ const CHALLENGES = [
 ]
 
 function AthleteHome({ me, mine, athletes, go, openAthlete }) {
+  const [stamp, setStamp] = useState(0)
+  const ran = () => { if (isMine(currentPlayer())) markActive(); setStamp(n => n + 1) }
   const days = useDaysToStart()
   const first = mine.name.split(' ')[0]
   const earned = badgesFor(mine, athletes)
@@ -208,6 +215,9 @@ function AthleteHome({ me, mine, athletes, go, openAthlete }) {
         <p className="small" style={{ marginTop: 8 }}>{st >= 2 ? `${st} days in a row. Keep it going tomorrow.` : 'Do something every day to build a streak.'}</p>
       </section>
 
+      <SprintGame onRun={ran} />
+      {mine.empty && <Lap go={go} stamp={stamp} goRace={toRace} />}
+
       {next.length > 0 && (
         <section className="section">
           <h2>Closest badges</h2>
@@ -242,9 +252,9 @@ function AthleteHome({ me, mine, athletes, go, openAthlete }) {
   )
 }
 
-export default function Home({ go, athletes, openAthlete, me, count }) {
+export default function Home({ go, athletes, openAthlete, me, count, side }) {
   const mine = me && athletes.find(a => a.id === me.id)
   return mine
     ? <AthleteHome me={me} mine={mine} athletes={athletes} go={go} openAthlete={openAthlete} />
-    : <VisitorHome go={go} athletes={athletes} openAthlete={openAthlete} count={count} />
+    : <VisitorHome go={go} athletes={athletes} openAthlete={openAthlete} count={count} side={side} />
 }
