@@ -170,9 +170,15 @@ function TestDay({ pin, onSaved, onClose, testId, weekIndex }) {
   )
 }
 
-export default function Coach({ athletes: all, onSaved, updates, onPosted }) {
-  const athletes = LIVE ? all.filter(a => !a.sample) : all
+export default function Coach({ onSaved, updates, onPosted }) {
   const [pin, setPin] = useState('')
+  // Names for the one-athlete timer come from the PIN roster, not the public list.
+  const [athletes, setNames] = useState([])
+  const [pickMsg, setPickMsg] = useState('')
+  const loadNames = async () => {
+    try { setNames((await getRoster(pin)).map(r => ({ id: r.id, name: r.display_name }))); setPickMsg('') }
+    catch { setNames([]); setPickMsg('Enter the coach PIN at the top, then open this again.') }
+  }
   const [prefs, setPrefs] = useState(null)
   useEffect(() => { timePrefCounts().then(setPrefs).catch(() => setPrefs(null)) }, [])
 
@@ -246,8 +252,9 @@ export default function Coach({ athletes: all, onSaved, updates, onPosted }) {
 
         <Roster pin={pin} onChange={onSaved} />
 
-        <details className="card" style={{ marginTop: 16 }}>
+        <details className="card one-athlete" style={{ marginTop: 16 }} onToggle={e => { if (e.currentTarget.open) loadNames() }}>
           <summary style={{ fontWeight: 700, cursor: 'pointer' }}>Time one athlete</summary>
+          {pickMsg && <p role="alert" className="small">{pickMsg}</p>}
           <div className="field" style={{ marginTop: 12 }}><label htmlFor="ath">Athlete</label>
             <select id="ath" value={athleteId} onChange={e => setAthleteId(e.target.value)}>
               <option value="">{athletes.length ? 'Pick an athlete' : 'No athletes added yet'}</option>
