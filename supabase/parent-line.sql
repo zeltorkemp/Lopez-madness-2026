@@ -156,5 +156,5 @@ exception when others then return null; -- never block a post or a question beca
 end $$;
 revoke all on function sws_mail_wake() from public, anon, authenticated;
 create or replace trigger sws_mail_wake after insert on sws_mail for each statement execute function sws_mail_wake();
--- Retry job, already scheduled on the live project:
+-- Retry job, NOT scheduled on the live project yet. Run once before shipping:
 -- select cron.schedule('sws-parent-line', '*/5 * * * *', $$select net.http_post(url := 'https://cynkocrfhfzetlcqmcev.supabase.co/functions/v1/sws-parent-line', body := '{}'::jsonb) where exists (select 1 from sws_mail where sent_at is null and tries < 5)$$);
