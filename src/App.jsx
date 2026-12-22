@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useMemo, useEffect, useState, useCallback } from 'react'
 import { LIVE, PROGRAM } from './config.js'
 import { getAthletes, rsvpCount, getUpdates } from './lib/store.js'
 import { getMe, claimCard } from './lib/me.js'
@@ -25,7 +25,7 @@ const readToken = () => { const m = window.location.hash.match(/^#me\/([a-z0-9]{
 
 export default function App() {
   const [tab, setTab] = useState(readHash)
-  const [athletes, setAthletes] = useState([])
+  const [listed, setAthletes] = useState([])
   const [open, setOpen] = useState(null)
   const [me, setMe] = useState(getMe)
   const [linkMsg, setLinkMsg] = useState(null)
@@ -44,6 +44,8 @@ export default function App() {
   useEffect(() => { rsvpCount().then(setCount).catch(() => setCount(null)) }, [tab])
   const full = count ? count.confirmed >= PROGRAM.cap : false
 
+  // On a linked phone the athlete's name comes from their private link, whatever the public list shows.
+  const athletes = useMemo(() => me?.name ? listed.map(a => a.id === me.id ? { ...a, name: me.name } : a) : listed, [listed, me])
   const refresh = useCallback(() => { getAthletes().then(setAthletes).catch(() => setAthletes([])) }, [])
   useEffect(() => { refresh() }, [refresh])
   // A family's private link (#me/<token>) ties this phone to their athlete's Speed Card.
@@ -124,7 +126,7 @@ export default function App() {
         {(tab === 'lab' || tab === 'tools') && <Tools />}
         {(tab === 'learn' || tab === 'plan') && <Learn view={tab === 'plan' ? 'plan' : 'school'} go={go} />}
         {tab === 'join' && <Join />}
-        {tab === 'coach' && <Coach athletes={athletes} onSaved={refresh} updates={updates} onPosted={loadUpdates} />}
+        {tab === 'coach' && <Coach onSaved={refresh} updates={updates} onPosted={loadUpdates} />}
         <footer className="footer">
           <p>{PROGRAM.name} · Free youth speed clinic · {PROGRAM.location}</p>
           <p>{PROGRAM.coach}{PROGRAM.contact && <> · <a href={`mailto:${PROGRAM.contact}`}>{PROGRAM.contact}</a></>}</p>

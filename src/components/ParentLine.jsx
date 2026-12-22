@@ -74,7 +74,7 @@ export function FamilyHome({ token, updates, athletes, openAthlete, onAthleteVie
             const ans = u ? a.answers[u.session_date] : undefined
             return (
               <div key={a.id} className="kid">
-                <div className="kid-top"><b>{a.name}</b>{full && <button className="linkish" onClick={() => openAthlete(full)}>{full.empty ? 'Speed Card' : `Speed Card, ${pct(overallImprovement(full))}`}</button>}</div>
+                <div className="kid-top"><b>{a.name}</b>{full && <button className="linkish" onClick={() => openAthlete({ ...full, name: a.name })}>{full.empty ? 'Speed Card' : `Speed Card, ${pct(overallImprovement(full))}`}</button>}</div>
                 {asking && <div className="switch" role="group" aria-label={`Is ${a.name} coming?`}>
                   <button aria-pressed={ans === true} onClick={() => set(a, true)}>Coming</button>
                   <button aria-pressed={ans === false} onClick={() => set(a, false)}>Can't make it</button>

@@ -252,6 +252,17 @@ try {
     await context.close()
   }
 
+  console.log('9. Names: the coach timer uses the PIN roster, and a linked phone shows its own athlete by name')
+  {
+    const { context, page } = await open(375, 812, 'coach')
+    await tap(page.locator('details.one-athlete summary')); await page.waitForTimeout(300)
+    expect(await page.locator('#ath option').count() > 5, 'opening "Time one athlete" loads the roster')
+    await page.evaluate(() => { const k = 'sws_me_v1'; const id = document.querySelectorAll('#ath option')[1].value; localStorage.setItem(k, JSON.stringify({ id, name: 'Zed Q.', token: 'demo00000000a1' })); location.hash = 'home' })
+    await page.reload(); await page.waitForTimeout(500)
+    expect((await page.locator('main').innerText()).toUpperCase().includes('ZED'), 'a linked phone greets its athlete by the name on the private link')
+    await context.close()
+  }
+
   expect(dbCalls.length === 0, `no database calls were attempted during the check${dbCalls.length ? ` (${dbCalls.length} blocked)` : ''}`)
 } catch (e) {
   fail(e.message)
