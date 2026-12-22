@@ -1,4 +1,4 @@
--- Migration "speed_work_sundays_parent_line" (drafted Dec 2026, NOT applied yet).
+-- Migration "speed_work_sundays_parent_line" (applied to the live project Dec 22, 2026).
 -- Coach to parent updates, one private link per family, coming/out for each Sunday,
 -- and parent questions that go to the coach's inbox. Additive only.
 --
@@ -154,6 +154,7 @@ begin
   return null;
 exception when others then return null; -- never block a post or a question because of email
 end $$;
+revoke all on function sws_mail_wake() from public, anon, authenticated;
 create or replace trigger sws_mail_wake after insert on sws_mail for each statement execute function sws_mail_wake();
--- Run once, after the function is deployed:
+-- Retry job, already scheduled on the live project:
 -- select cron.schedule('sws-parent-line', '*/5 * * * *', $$select net.http_post(url := 'https://cynkocrfhfzetlcqmcev.supabase.co/functions/v1/sws-parent-line', body := '{}'::jsonb) where exists (select 1 from sws_mail where sent_at is null and tries < 5)$$);
